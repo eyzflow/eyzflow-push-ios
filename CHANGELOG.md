@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-12)
 
 - First version. `EYZFlowPush` registers the FCM token of the signed-in
   viewer with an EYZFlow storefront, registers again when it rotates, sends
@@ -19,3 +19,6 @@
   device id store (`UserDefaultsPushDeviceIDStore`, key `eyzflow.deviceId`,
   shared with the EYZFlow players), with names that do not clash with
   `EYZFlowPlayerCore`.
+- `Example/`: an Xcode project (XcodeGen) with the example app and its
+  Notification Service Extension on the local package. It builds without a
+  `GoogleService-Info.plist`, with push off.

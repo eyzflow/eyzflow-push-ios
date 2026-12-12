@@ -25,7 +25,7 @@ access token.
 
 ## Install
 
-Swift Package Manager, once published:
+Swift Package Manager:
 
 ```swift
 .package(url: "https://github.com/eyzflow/eyzflow-push-ios", from: "0.1.0"),
@@ -35,7 +35,7 @@ Swift Package Manager, once published:
 .product(name: "EYZFlowPushNotificationService", package: "eyzflow-push-ios"),
 ```
 
-From git, before a release, pin a branch or commit:
+To follow unreleased changes, pin a branch or commit instead:
 
 ```swift
 .package(url: "https://github.com/eyzflow/eyzflow-push-ios", branch: "main"),
@@ -299,8 +299,27 @@ xcodebuild build -scheme EYZFlowPush -destination 'generic/platform=iOS Simulato
 ```
 
 `swift test` runs the `EYZFlowPushCore` tests on the Mac with a mocked HTTP
-layer. The `EYZFlowPush` target needs iOS. `Example/` holds the sources of
-a small app and extension, with the steps to make their Xcode project.
+layer. The `EYZFlowPush` target needs iOS.
+
+## Example
+
+`Example/EYZFlowPushExample.xcodeproj` is a small SwiftUI app that turns
+push on and off for a viewer, with a Notification Service Extension for
+campaign images. Both use this package from the local folder. Open it in
+Xcode, or build it without signing:
+
+```sh
+xcodebuild -project Example/EYZFlowPushExample.xcodeproj \
+  -scheme EYZFlowPushExample \
+  -destination 'generic/platform=iOS Simulator' \
+  build CODE_SIGNING_ALLOWED=NO
+```
+
+It builds and starts without Firebase, with push off. To try push, put your
+`GoogleService-Info.plist` in `Example/EYZFlowPushExample/` (git-ignored,
+never committed) and set your storefront id; see
+[Example/README.md](Example/README.md). The project is generated with
+XcodeGen from `Example/project.yml`.
 
 ## License
 
