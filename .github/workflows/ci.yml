@@ -26,6 +26,12 @@ jobs:
           xcodebuild build -scheme EYZFlowPushNotificationService \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO
+      - name: Build the example app (with its extension)
+        run: |
+          xcodebuild build -project Example/EYZFlowPushExample.xcodeproj \
+            -scheme EYZFlowPushExample \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
       - name: No emoji
         run: |
           found=$(perl -CSD -ne 'print "$ARGV:$.\n" if /[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/; close ARGV if eof' $(git ls-files))
