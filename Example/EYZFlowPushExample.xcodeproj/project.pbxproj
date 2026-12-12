@@ -1,0 +1,498 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		30F3043E0F70B0A4386CB1F2 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B05FE2D6DBA719F5ED2973B0 /* NotificationService.swift */; };
+		3FF1A5F40087A16512E81768 /* EYZFlowPushNotificationService in Frameworks */ = {isa = PBXBuildFile; productRef = 8A8E8963A84AD5D49D562AC6 /* EYZFlowPushNotificationService */; };
+		76E83B058840D78B61D34AEB /* ExampleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA4511A688C290D6779CB0D3 /* ExampleApp.swift */; };
+		BF898CEC91F814FC9F84A64B /* EYZFlowPush in Frameworks */ = {isa = PBXBuildFile; productRef = 6C54DAFDE6B4D7224D211183 /* EYZFlowPush */; };
+		EE9A42FBE30A46CB5C7039FA /* NotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 871182EB909565A9B1057ED4 /* NotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		36860FA5D296834EF810A8A5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 932A4C47BCB7D2151E48552B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4C38C5D92A4507F2B8291435;
+			remoteInfo = NotificationService;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		3439ACDEE63DFC58FA2A2572 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				EE9A42FBE30A46CB5C7039FA /* NotificationService.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0B522FA8B5B483A6A75FF70E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		227FDB2E3E53C81F0F308C0C /* EYZFlowPushExample.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = EYZFlowPushExample.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		871182EB909565A9B1057ED4 /* NotificationService.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = NotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		876D2A7E9A2B9DD8D4D86360 /* eyzflow-push-ios */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "eyzflow-push-ios"; path = ..; sourceTree = SOURCE_ROOT; };
+		AA4511A688C290D6779CB0D3 /* ExampleApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExampleApp.swift; sourceTree = "<group>"; };
+		AEA767027BE8C3D36A2437C0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		B05FE2D6DBA719F5ED2973B0 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		BD87C0E082A0CDA6F7A99A8B /* EYZFlowPushExample.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = EYZFlowPushExample.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		9971CADC9A450CF6C1B19CB4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BF898CEC91F814FC9F84A64B /* EYZFlowPush in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CD217C9B199B8408453932A4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3FF1A5F40087A16512E81768 /* EYZFlowPushNotificationService in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4CEA54EB1DB42A04AD3C92F5 = {
+			isa = PBXGroup;
+			children = (
+				7409F3E4AF98B63084BF789E /* EYZFlowPushExample */,
+				D3227C5587868A772607B9C9 /* NotificationService */,
+				DD17C74390F77FCF074A0F97 /* Packages */,
+				7F5D7EC152A5C7BA2D39E800 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		7409F3E4AF98B63084BF789E /* EYZFlowPushExample */ = {
+			isa = PBXGroup;
+			children = (
+				AA4511A688C290D6779CB0D3 /* ExampleApp.swift */,
+				BD87C0E082A0CDA6F7A99A8B /* EYZFlowPushExample.entitlements */,
+				AEA767027BE8C3D36A2437C0 /* Info.plist */,
+			);
+			path = EYZFlowPushExample;
+			sourceTree = "<group>";
+		};
+		7F5D7EC152A5C7BA2D39E800 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				227FDB2E3E53C81F0F308C0C /* EYZFlowPushExample.app */,
+				871182EB909565A9B1057ED4 /* NotificationService.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D3227C5587868A772607B9C9 /* NotificationService */ = {
+			isa = PBXGroup;
+			children = (
+				0B522FA8B5B483A6A75FF70E /* Info.plist */,
+				B05FE2D6DBA719F5ED2973B0 /* NotificationService.swift */,
+			);
+			path = NotificationService;
+			sourceTree = "<group>";
+		};
+		DD17C74390F77FCF074A0F97 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				876D2A7E9A2B9DD8D4D86360 /* eyzflow-push-ios */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4C38C5D92A4507F2B8291435 /* NotificationService */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E60FBD0487F8C5FBEB6E148C /* Build configuration list for PBXNativeTarget "NotificationService" */;
+			buildPhases = (
+				21E7B71B20F5D11D40F57ECC /* Sources */,
+				CD217C9B199B8408453932A4 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NotificationService;
+			packageProductDependencies = (
+				8A8E8963A84AD5D49D562AC6 /* EYZFlowPushNotificationService */,
+			);
+			productName = NotificationService;
+			productReference = 871182EB909565A9B1057ED4 /* NotificationService.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		8BCFBE00FBC59554692C6115 /* EYZFlowPushExample */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 172700EA80832F4B3DAD1786 /* Build configuration list for PBXNativeTarget "EYZFlowPushExample" */;
+			buildPhases = (
+				BAD983ECDF8DDD50264E5697 /* Sources */,
+				9971CADC9A450CF6C1B19CB4 /* Frameworks */,
+				3439ACDEE63DFC58FA2A2572 /* Embed Foundation Extensions */,
+				061D9721B59FB5A242DA6E14 /* Copy GoogleService-Info.plist when present */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2E8BDB64B383D7137DE518DE /* PBXTargetDependency */,
+			);
+			name = EYZFlowPushExample;
+			packageProductDependencies = (
+				6C54DAFDE6B4D7224D211183 /* EYZFlowPush */,
+			);
+			productName = EYZFlowPushExample;
+			productReference = 227FDB2E3E53C81F0F308C0C /* EYZFlowPushExample.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		932A4C47BCB7D2151E48552B /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					4C38C5D92A4507F2B8291435 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					8BCFBE00FBC59554692C6115 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 1FCEC191584FBD6BEE1C23D9 /* Build configuration list for PBXProject "EYZFlowPushExample" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 4CEA54EB1DB42A04AD3C92F5;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				17ECB17E176F4EF3BFCA50E8 /* XCLocalSwiftPackageReference ".." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7F5D7EC152A5C7BA2D39E800 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				8BCFBE00FBC59554692C6115 /* EYZFlowPushExample */,
+				4C38C5D92A4507F2B8291435 /* NotificationService */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		061D9721B59FB5A242DA6E14 /* Copy GoogleService-Info.plist when present */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy GoogleService-Info.plist when present";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Your own Firebase file, never committed. Without it the app\n# builds and runs, but push stays off.\nsrc=\"${SRCROOT}/EYZFlowPushExample/GoogleService-Info.plist\"\ndst=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GoogleService-Info.plist\"\nif [ -f \"$src\" ]; then\n  cp \"$src\" \"$dst\"\nelse\n  rm -f \"$dst\"\n  echo \"note: no GoogleService-Info.plist in EYZFlowPushExample/, push stays off\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		21E7B71B20F5D11D40F57ECC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				30F3043E0F70B0A4386CB1F2 /* NotificationService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BAD983ECDF8DDD50264E5697 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				76E83B058840D78B61D34AEB /* ExampleApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2E8BDB64B383D7137DE518DE /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4C38C5D92A4507F2B8291435 /* NotificationService */;
+			targetProxy = 36860FA5D296834EF810A8A5 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1E6E785645352D661897A215 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = EYZFlowPushExample/EYZFlowPushExample.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				INFOPLIST_FILE = EYZFlowPushExample/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.eyzflow.push.example;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		41FAE74BE03F769551887E14 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = NotificationService/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.eyzflow.push.example.NotificationService;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		981EAEF3992C370915FF604F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		AEB31C769A5C3683DF13A843 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = EYZFlowPushExample/EYZFlowPushExample.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				INFOPLIST_FILE = EYZFlowPushExample/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.eyzflow.push.example;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		EBCE7C49B43E9C503422754E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F5FDA407399ED37113753210 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = NotificationService/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.eyzflow.push.example.NotificationService;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		172700EA80832F4B3DAD1786 /* Build configuration list for PBXNativeTarget "EYZFlowPushExample" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1E6E785645352D661897A215 /* Debug */,
+				AEB31C769A5C3683DF13A843 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		1FCEC191584FBD6BEE1C23D9 /* Build configuration list for PBXProject "EYZFlowPushExample" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EBCE7C49B43E9C503422754E /* Debug */,
+				981EAEF3992C370915FF604F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E60FBD0487F8C5FBEB6E148C /* Build configuration list for PBXNativeTarget "NotificationService" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F5FDA407399ED37113753210 /* Debug */,
+				41FAE74BE03F769551887E14 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		17ECB17E176F4EF3BFCA50E8 /* XCLocalSwiftPackageReference ".." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ..;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		6C54DAFDE6B4D7224D211183 /* EYZFlowPush */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = EYZFlowPush;
+		};
+		8A8E8963A84AD5D49D562AC6 /* EYZFlowPushNotificationService */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = EYZFlowPushNotificationService;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 932A4C47BCB7D2151E48552B /* Project object */;
+}

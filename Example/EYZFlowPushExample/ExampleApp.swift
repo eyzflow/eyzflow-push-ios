@@ -33,6 +33,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        // `configure` sets up Firebase, which stops the app when it has no
+        // GoogleService-Info.plist. Without the file the example still runs,
+        // with push off.
+        guard ExampleConfig.hasFirebaseConfig else {
+            print("Push: no GoogleService-Info.plist in the app, push stays off")
+            return true
+        }
         EYZFlowPush.shared.configure(
             storefrontId: ExampleConfig.storefrontId,
             accessToken: { ExampleSession.shared.accessToken },
@@ -51,12 +58,20 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 enum ExampleConfig {
     /// Your storefront id from the EYZFlow dashboard.
     static let storefrontId = "00000000-0000-0000-0000-000000000000"
+
+    /// True when your `GoogleService-Info.plist` was copied into the app
+    /// (put it in `Example/EYZFlowPushExample/`).
+    static var hasFirebaseConfig: Bool {
+        Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil
+    }
 }
 
 struct ContentView: View {
     @State private var token = ""
     @State private var marketing = false
-    @State private var status = "Not enabled"
+    @State private var status = ExampleConfig.hasFirebaseConfig
+        ? "Not enabled"
+        : "Add GoogleService-Info.plist to turn push on"
 
     var body: some View {
         NavigationView {

@@ -1,0 +1,84 @@
+# The example's Xcode project. EYZFlowPushExample.xcodeproj is generated
+# from this file with XcodeGen and committed; after changing this file run
+# `xcodegen generate` in this folder and commit both.
+name: EYZFlowPushExample
+options:
+  bundleIdPrefix: com.eyzflow.push
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Set your team here, or in Xcode, to run on a device.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+packages:
+  EYZFlowPush:
+    path: ..
+targets:
+  EYZFlowPushExample:
+    type: application
+    platform: iOS
+    sources:
+      - path: EYZFlowPushExample
+        excludes:
+          - GoogleService-Info.plist
+    dependencies:
+      - package: EYZFlowPush
+        product: EYZFlowPush
+      - target: NotificationService
+    info:
+      path: EYZFlowPushExample/Info.plist
+      properties:
+        CFBundleDisplayName: EYZFlow Push
+        UILaunchScreen: {}
+        UIBackgroundModes: [remote-notification]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    entitlements:
+      path: EYZFlowPushExample/EYZFlowPushExample.entitlements
+      properties:
+        aps-environment: development
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.eyzflow.push.example
+        TARGETED_DEVICE_FAMILY: "1,2"
+        # The script below reads GoogleService-Info.plist from the source
+        # folder, which the sandbox does not allow.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    postBuildScripts:
+      - name: Copy GoogleService-Info.plist when present
+        basedOnDependencyAnalysis: false
+        script: |
+          # Your own Firebase file, never committed. Without it the app
+          # builds and runs, but push stays off.
+          src="${SRCROOT}/EYZFlowPushExample/GoogleService-Info.plist"
+          dst="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GoogleService-Info.plist"
+          if [ -f "$src" ]; then
+            cp "$src" "$dst"
+          else
+            rm -f "$dst"
+            echo "note: no GoogleService-Info.plist in EYZFlowPushExample/, push stays off"
+          fi
+    scheme: {}
+  NotificationService:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: NotificationService
+    dependencies:
+      - package: EYZFlowPush
+        product: EYZFlowPushNotificationService
+    info:
+      path: NotificationService/Info.plist
+      properties:
+        CFBundleDisplayName: NotificationService
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.eyzflow.push.example.NotificationService
+        TARGETED_DEVICE_FAMILY: "1,2"
