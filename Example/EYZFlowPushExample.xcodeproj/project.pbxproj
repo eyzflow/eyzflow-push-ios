@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 60;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -179,6 +179,7 @@
 				};
 			};
 			buildConfigurationList = 1FCEC191584FBD6BEE1C23D9 /* Build configuration list for PBXProject "EYZFlowPushExample" */;
+			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -190,7 +191,6 @@
 			packageReferences = (
 				17ECB17E176F4EF3BFCA50E8 /* XCLocalSwiftPackageReference ".." */,
 			);
-			preferredProjectObjectVersion = 77;
 			productRefGroup = 7F5D7EC152A5C7BA2D39E800 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
