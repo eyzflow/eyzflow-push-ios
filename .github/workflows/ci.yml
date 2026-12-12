@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Build (macOS, EYZFlowPushCore)
+        run: swift build
+      - name: Unit tests
+        run: swift test
+      - name: Schemes
+        run: xcodebuild -list
+      - name: Build for iOS (EYZFlowPush and the extension target)
+        run: |
+          xcodebuild build -scheme EYZFlowPush \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
+          xcodebuild build -scheme EYZFlowPushNotificationService \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
+      - name: No emoji
+        run: |
+          found=$(perl -CSD -ne 'print "$ARGV:$.\n" if /[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/; close ARGV if eof' $(git ls-files))
+          if [ -n "$found" ]; then echo "Emoji found:"; echo "$found"; exit 1; fi
