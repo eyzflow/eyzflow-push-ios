@@ -3,10 +3,12 @@ import Foundation
 /// An EYZFlow notification, from a campaign or a journey, read from its
 /// `userInfo`.
 ///
-/// The API sends `data` as `{ "campaign_id": "<uuid>", "link": "<url or empty>" }`
+/// Through Firebase the API sends `data` as `{ "campaign_id": "<uuid>", "link": "<url or empty>" }`
 /// for a campaign, and `{ "journey_id": "<uuid>", "journey_step_id": "<id>",
 /// "link": "<url or empty>" }` for a journey step, and, with an image,
-/// `fcm_options.image`.
+/// `fcm_options.image`. Straight through Apple (direct APNs) the same keys
+/// sit at the top level of the payload beside `aps`, and the image is a
+/// top-level `image`; both read the same.
 public struct EYZFlowPushMessage: Equatable, Sendable {
     /// The campaign that sent it; empty for a journey notification.
     public let campaignId: String

@@ -33,16 +33,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        // `configure` sets up Firebase, which stops the app when it has no
-        // GoogleService-Info.plist. Without the file the example still runs,
-        // with push off.
-        guard ExampleConfig.hasFirebaseConfig else {
-            print("Push: no GoogleService-Info.plist in the app, push stays off")
-            return true
-        }
+        // With a GoogleService-Info.plist the example registers the FCM
+        // token; without one it sends straight to Apple (direct APNs), which
+        // needs no Firebase file.
         EYZFlowPush.shared.configure(
             storefrontId: ExampleConfig.storefrontId,
             accessToken: { ExampleSession.shared.accessToken },
+            transport: ExampleConfig.transport,
             onOpen: { message in
                 // The library reports the open to the storefront either way.
                 if let journeyId = message.journeyId {
@@ -58,6 +55,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         )
         return true
     }
+
+    // Direct APNs mode needs these two; in Firebase mode they do no harm.
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        EYZFlowPush.shared.setAPNSToken(deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        EYZFlowPush.shared.failedToRegister(error)
+    }
 }
 
 enum ExampleConfig {
@@ -69,14 +75,22 @@ enum ExampleConfig {
     static var hasFirebaseConfig: Bool {
         Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil
     }
+
+    /// Firebase when the file is there, else straight through Apple, with
+    /// the environment read from the build (sandbox when Xcode runs it).
+    static var transport: EYZFlowPushTransport {
+        hasFirebaseConfig ? .firebase : .apns()
+    }
+
+    static var transportName: String {
+        hasFirebaseConfig ? "Firebase" : "Direct APNs (\(ApnsEnvironment.current().rawValue))"
+    }
 }
 
 struct ContentView: View {
     @State private var token = ""
     @State private var marketing = false
-    @State private var status = ExampleConfig.hasFirebaseConfig
-        ? "Not enabled"
-        : "Add GoogleService-Info.plist to turn push on"
+    @State private var status = "Not enabled"
 
     var body: some View {
         NavigationView {
@@ -87,7 +101,7 @@ struct ContentView: View {
                         .onChange(of: token) { value in
                             ExampleSession.shared.accessToken = value.isEmpty ? nil : value
                             // Opens tapped while signed out go out now.
-                            if !value.isEmpty, ExampleConfig.hasFirebaseConfig {
+                            if !value.isEmpty {
                                 Task { await EYZFlowPush.shared.signedIn() }
                             }
                         }
@@ -111,6 +125,12 @@ struct ContentView: View {
                     }
                 }
                 Section("Status") {
+                    // iOS 15: no LabeledContent yet.
+                    HStack {
+                        Text("Sends through")
+                        Spacer()
+                        Text(ExampleConfig.transportName).foregroundColor(.secondary)
+                    }
                     Text(status)
                 }
             }

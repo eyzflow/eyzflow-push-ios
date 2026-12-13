@@ -7,12 +7,27 @@ import UserNotifications
 
 @_exported import EYZFlowPushCore
 
+/// How the device's push token reaches the storefront.
+public enum EYZFlowPushTransport: Equatable, Sendable {
+    /// Through Firebase Cloud Messaging: the library registers the FCM
+    /// token. The default.
+    case firebase
+    /// Straight through Apple, without Firebase: the library registers the
+    /// raw APNs device token, which the app forwards from
+    /// `application(_:didRegisterForRemoteNotificationsWithDeviceToken:)` to
+    /// `setAPNSToken(_:)`. `environment` nil reads it from the build
+    /// (`ApnsEnvironment.current()`): sandbox for development-signed and
+    /// debug builds, production otherwise.
+    case apns(environment: ApnsEnvironment? = nil)
+}
+
 /// EYZFlow storefront push notifications for an iOS app.
 ///
 /// Call `configure` in `application(_:didFinishLaunchingWithOptions:)`, then
 /// `enable` once the viewer is signed in and wants notifications. The library
-/// asks for the system permission, gets the FCM token, registers it for the
-/// signed-in viewer and keeps it registered when it rotates. Campaign and
+/// asks for the system permission, gets the push token (the FCM token, or in
+/// direct APNs mode the APNs device token), registers it for the
+/// signed-in viewer and keeps it registered when it changes. Campaign and
 /// journey notifications show while the app is open, and a tap calls
 /// `onOpen` or opens the notification's link. Every tap is reported to the
 /// storefront, so the campaign or journey gets revenue credit.
@@ -21,8 +36,8 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
 
     /// What a tap on a campaign or journey notification gives the app.
     public typealias OpenHandler = @MainActor (EYZFlowPushMessage) -> Bool
-    /// Problems the library meets on its own, such as a 401 when the FCM
-    /// token rotates. Never includes tokens.
+    /// Problems the library meets on its own, such as a 401 when the push
+    /// token changes. Never includes tokens.
     public typealias ErrorHandler = @MainActor (EYZFlowPushError) -> Void
 
     private let lock = NSLock()
@@ -33,6 +48,9 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
     private var onError: ErrorHandler?
     private var presentationOptions: UNNotificationPresentationOptions = [.banner, .list, .sound, .badge]
     private var tokenWaitSeconds: Double = 15
+    private var transport: EYZFlowPushTransport = .firebase
+    /// The APNs device token in direct APNs mode.
+    private let apnsTokens = ApnsTokenWaiter()
     /// The notification-center delegate the app had before `configure`;
     /// notifications that are not EYZFlow campaigns or journeys go to it.
     private weak var previousDelegate: UNUserNotificationCenterDelegate?
@@ -61,6 +79,10 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
     ///     (`UserDefaults` key `eyzflow.deviceId`), created on first use.
     ///   - locale: The language for notifications, such as `de`. Nil uses the
     ///     device's first preferred language.
+    ///   - transport: `.firebase` (the default) registers the FCM token.
+    ///     `.apns()` registers the raw APNs device token and never starts
+    ///     Firebase; the app then forwards the device token to
+    ///     `setAPNSToken(_:)`.
     ///   - handlesNotificationCenter: Makes the library the
     ///     `UNUserNotificationCenter` delegate. A delegate your app set before
     ///     still gets every notification that is not an EYZFlow campaign or
@@ -79,6 +101,7 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
         apiBaseURL: URL = EYZFlowPushAPI.defaultBaseURL,
         deviceId: String? = nil,
         locale: String? = nil,
+        transport: EYZFlowPushTransport = .firebase,
         handlesNotificationCenter: Bool = true,
         presentation: UNNotificationPresentationOptions = [.banner, .list, .sound, .badge],
         onOpen: OpenHandler? = nil,
@@ -86,12 +109,18 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
     ) {
         let deviceIds: EYZFlowPushDeviceIDStore = deviceId.map { MemoryPushDeviceIDStore($0) } ?? UserDefaultsPushDeviceIDStore()
         let api = EYZFlowPushAPI(storefrontId: storefrontId, baseURL: apiBaseURL)
+        let tokenKind: PushTokenKind
+        switch transport {
+        case .firebase: tokenKind = .fcm
+        case .apns(let environment): tokenKind = .apns(environment: environment ?? ApnsEnvironment.current())
+        }
         let registrar = PushRegistrar(
             api: api,
             accessToken: accessToken,
             deviceIds: deviceIds,
             locale: locale ?? defaultPushLocale(),
-            viewerKey: viewerKey
+            viewerKey: viewerKey,
+            tokenKind: tokenKind
         )
         let opens = PushOpenReporter(api: api, accessToken: accessToken, deviceIds: deviceIds)
         lock.locked {
@@ -100,11 +129,14 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
             self.onOpen = onOpen
             self.onError = onError
             self.presentationOptions = presentation
+            self.transport = transport
         }
-        if FirebaseApp.app() == nil {
-            FirebaseApp.configure()
+        if transport == .firebase {
+            if FirebaseApp.app() == nil {
+                FirebaseApp.configure()
+            }
+            Messaging.messaging().delegate = self
         }
-        Messaging.messaging().delegate = self
         if handlesNotificationCenter {
             let center = UNUserNotificationCenter.current()
             if let current = center.delegate, current !== self {
@@ -139,9 +171,10 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
     }
 
     /// Apple asks apps to register for remote notifications at every launch.
-    /// When the viewer allowed notifications before, this hands Firebase a
-    /// fresh APNs token, so FCM token changes reach `tokenDidChange`. It
-    /// never shows the permission prompt.
+    /// When the viewer allowed notifications before, this gives a fresh APNs
+    /// token: to Firebase, so FCM token changes reach `tokenDidChange`, or in
+    /// direct APNs mode to `setAPNSToken`, which registers it when it
+    /// changed. It never shows the permission prompt.
     private func registerAtLaunch() {
         Task {
             let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
@@ -160,14 +193,17 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
     // MARK: - Viewer actions
 
     /// Asks for the notification permission (once; iOS remembers the
-    /// answer), gets the FCM token and registers it for the signed-in viewer.
+    /// answer), gets the push token and registers it for the signed-in
+    /// viewer: the FCM token, or in direct APNs mode the APNs device token
+    /// the app forwards to `setAPNSToken(_:)`.
     ///
     /// - Parameter marketingOptIn: The viewer's answer to "Get news and offers
     ///   as notifications?", when you asked it. Nil leaves it as it is (no
     ///   for a device that was not registered).
     /// - Throws: `notSignedIn` before any prompt when there is no access
-    ///   token, `permissionDenied`, `fcmTokenUnavailable`, `unauthorized`, or
-    ///   the API's error.
+    ///   token, `permissionDenied`, `fcmTokenUnavailable` (or
+    ///   `apnsTokenUnavailable` in direct APNs mode), `unauthorized`, or the
+    ///   API's error.
     @discardableResult
     public func enable(marketingOptIn: Bool? = nil) async throws -> ViewerPushState {
         let registrar = try configured()
@@ -184,7 +220,11 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
 
         sendPendingOpens()
         await MainActor.run { UIApplication.shared.registerForRemoteNotifications() }
-        let token = try await fcmToken()
+        let token: String
+        switch registrar.tokenKind {
+        case .fcm: token = try await fcmToken()
+        case .apns: token = try await apnsTokens.next(timeout: lock.locked { tokenWaitSeconds })
+        }
         return try await registrar.register(token: token, marketingOptIn: marketingOptIn)
     }
 
@@ -240,11 +280,44 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
         try await configured().deviceId()
     }
 
-    /// For apps with Firebase's method swizzling off
-    /// (`FirebaseAppDelegateProxyEnabled` NO): pass the token from
+    /// Pass the token from
     /// `application(_:didRegisterForRemoteNotificationsWithDeviceToken:)`.
+    ///
+    /// - Direct APNs mode (`transport: .apns()`): always needed. The library
+    ///   registers the token for the viewer who turned notifications on,
+    ///   and again whenever it changes.
+    /// - Firebase mode: only for apps with Firebase's method swizzling off
+    ///   (`FirebaseAppDelegateProxyEnabled` NO); it hands the token to
+    ///   Firebase.
     public func setAPNSToken(_ deviceToken: Data) {
-        Messaging.messaging().apnsToken = deviceToken
+        let (mode, registrar) = lock.locked { (transport, self.registrar) }
+        guard case .apns = mode else {
+            Messaging.messaging().apnsToken = deviceToken
+            return
+        }
+        let token = apnsTokenHex(deviceToken)
+        let waiter = apnsTokens
+        Task {
+            await waiter.received(token)
+            guard let registrar else { return }
+            do {
+                try await registrar.tokenDidChange(token)
+            } catch {
+                report(error)
+            }
+        }
+    }
+
+    /// Pass the error from
+    /// `application(_:didFailToRegisterForRemoteNotificationsWithError:)`.
+    /// In direct APNs mode `enable` then fails at once with
+    /// `apnsTokenUnavailable` instead of waiting; in Firebase mode it does
+    /// nothing.
+    public func failedToRegister(_ error: Error) {
+        guard case .apns = lock.locked({ transport }) else { return }
+        let reason = (error as NSError).localizedDescription
+        let waiter = apnsTokens
+        Task { await waiter.failed(reason) }
     }
 
     // MARK: - Notifications, for apps with their own delegate
@@ -325,7 +398,8 @@ private extension NSLock {
 
 extension EYZFlowPush: MessagingDelegate {
     public func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
-        guard let fcmToken, let registrar = lock.locked({ registrar }) else { return }
+        // After a switch to direct APNs mode, FCM tokens are not sent.
+        guard let fcmToken, let registrar = lock.locked({ registrar }), registrar.tokenKind == .fcm else { return }
         Task {
             do {
                 try await registrar.tokenDidChange(fcmToken)
