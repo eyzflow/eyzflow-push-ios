@@ -50,6 +50,9 @@ In Xcode: File > Add Package Dependencies, paste the URL, and add
 
 ## Storefront setup
 
+This is the Firebase setup. For a storefront that sends straight through
+Apple, see "Without Firebase (direct APNs)" instead.
+
 Each storefront has its own Firebase project. Once per storefront:
 
 1. Create a Firebase project and add your iOS app (bundle id) to it.
@@ -203,7 +206,7 @@ What changes, and what does not:
 - **Never started:** `configure` does not call `FirebaseApp.configure()`, and
   no `GoogleService-Info.plist` is needed. The Firebase SDK is still a
   dependency of the `EYZFlowPush` product and linked into the app, unused.
-- **The same:** consent, sign-out, `state()`, tap handling, opens and revenue
+- **The same:** the consent question, sign-out, `state()`, tap handling, opens and revenue
   (the payload carries the same `campaign_id`, `journey_id`,
   `journey_step_id` and `link`), and the Notification Service Extension
   (the image is a top-level `image`, with `mutable-content` set).
@@ -221,7 +224,9 @@ Storefront setup for direct APNs, once per storefront:
 
 A device that moves from Firebase mode to direct APNs keeps its FCM token
 on the storefront beside the new APNs token; the storefront sends each
-device one notification, not two.
+device one notification, not two. The new APNs token starts with consent
+off unless you pass the viewer's answer again: call
+`enable(marketingOptIn:)` with it, or `setConsent(_:)`, after the switch.
 
 ## Consent
 
