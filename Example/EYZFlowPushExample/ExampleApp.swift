@@ -44,7 +44,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             storefrontId: ExampleConfig.storefrontId,
             accessToken: { ExampleSession.shared.accessToken },
             onOpen: { message in
-                print("Opened campaign", message.campaignId)
+                // The library reports the open to the storefront either way.
+                if let journeyId = message.journeyId {
+                    print("Opened journey", journeyId, "step", message.journeyStepId ?? "-")
+                } else {
+                    print("Opened campaign", message.campaignId)
+                }
                 return false // let the library open the link
             },
             onError: { error in
@@ -81,6 +86,10 @@ struct ContentView: View {
                         .textInputAutocapitalization(.never)
                         .onChange(of: token) { value in
                             ExampleSession.shared.accessToken = value.isEmpty ? nil : value
+                            // Opens tapped while signed out go out now.
+                            if !value.isEmpty, ExampleConfig.hasFirebaseConfig {
+                                Task { await EYZFlowPush.shared.signedIn() }
+                            }
                         }
                 }
                 Section("Notifications") {

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.0 (2026-12-13)
+
+- Opens and revenue: a tap on a campaign or journey notification is
+  reported to the storefront (`POST .../push-opens`), so the campaign or
+  journey gets revenue credit. Sent at once when a viewer is signed in;
+  otherwise kept on the device and sent after sign-in (`signedIn()`, and at
+  launch, when the app becomes active and on `enable()`), dropped after 24
+  hours. A failed send is tried once more, then dropped. It never throws and
+  never holds up the link.
+- Journey notifications: `EYZFlowPushMessage` reads `journey_id` and
+  `journey_step_id` (new `journeyId` and `journeyStepId`), so journey
+  notifications show while the app is open and their taps reach `onOpen`.
+  `campaignId` stays a `String` and is empty for a journey notification.
+- `EYZFlowPushCore`: `EYZFlowPushAPI.reportOpen`, `PushOpenRef`,
+  `PushOpenReporter` and its pending-open stores
+  (`UserDefaultsPendingPushOpenStore`, `MemoryPendingPushOpenStore`).
+
 ## 0.1.0 (2026-12-12)
 
 - First version. `EYZFlowPush` registers the FCM token of the signed-in

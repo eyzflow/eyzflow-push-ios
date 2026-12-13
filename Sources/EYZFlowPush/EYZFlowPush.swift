@@ -12,13 +12,14 @@ import UserNotifications
 /// Call `configure` in `application(_:didFinishLaunchingWithOptions:)`, then
 /// `enable` once the viewer is signed in and wants notifications. The library
 /// asks for the system permission, gets the FCM token, registers it for the
-/// signed-in viewer and keeps it registered when it rotates. Campaign
-/// notifications show while the app is open, and a tap calls `onOpen` or
-/// opens the campaign's link.
+/// signed-in viewer and keeps it registered when it rotates. Campaign and
+/// journey notifications show while the app is open, and a tap calls
+/// `onOpen` or opens the notification's link. Every tap is reported to the
+/// storefront, so the campaign or journey gets revenue credit.
 public final class EYZFlowPush: NSObject, @unchecked Sendable {
     public static let shared = EYZFlowPush()
 
-    /// What a tap on a campaign notification gives the app.
+    /// What a tap on a campaign or journey notification gives the app.
     public typealias OpenHandler = @MainActor (EYZFlowPushMessage) -> Bool
     /// Problems the library meets on its own, such as a 401 when the FCM
     /// token rotates. Never includes tokens.
@@ -26,12 +27,14 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
 
     private let lock = NSLock()
     private var registrar: PushRegistrar?
+    private var opens: PushOpenReporter?
+    private var activeObserver: NSObjectProtocol?
     private var onOpen: OpenHandler?
     private var onError: ErrorHandler?
     private var presentationOptions: UNNotificationPresentationOptions = [.banner, .list, .sound, .badge]
     private var tokenWaitSeconds: Double = 15
     /// The notification-center delegate the app had before `configure`;
-    /// notifications that are not EYZFlow campaigns go to it.
+    /// notifications that are not EYZFlow campaigns or journeys go to it.
     private weak var previousDelegate: UNUserNotificationCenterDelegate?
 
     override private init() {
@@ -60,12 +63,14 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
     ///     device's first preferred language.
     ///   - handlesNotificationCenter: Makes the library the
     ///     `UNUserNotificationCenter` delegate. A delegate your app set before
-    ///     still gets every notification that is not an EYZFlow campaign.
+    ///     still gets every notification that is not an EYZFlow campaign or
+    ///     journey.
     ///     Pass false when your app sets its own delegate later, and forward
     ///     to `willPresent` and `didReceive` from it.
     ///   - presentation: How notifications show while the app is open.
-    ///   - onOpen: Called on a tap on a campaign notification. Return true
-    ///     when you handled it; false (or no handler) opens the link.
+    ///   - onOpen: Called on a tap on a campaign or journey notification.
+    ///     Return true when you handled it; false (or no handler) opens the
+    ///     link. The open is reported to the storefront either way.
     ///   - onError: Called for errors outside your own calls (token rotation).
     public func configure(
         storefrontId: String,
@@ -80,15 +85,18 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
         onError: ErrorHandler? = nil
     ) {
         let deviceIds: EYZFlowPushDeviceIDStore = deviceId.map { MemoryPushDeviceIDStore($0) } ?? UserDefaultsPushDeviceIDStore()
+        let api = EYZFlowPushAPI(storefrontId: storefrontId, baseURL: apiBaseURL)
         let registrar = PushRegistrar(
-            api: EYZFlowPushAPI(storefrontId: storefrontId, baseURL: apiBaseURL),
+            api: api,
             accessToken: accessToken,
             deviceIds: deviceIds,
             locale: locale ?? defaultPushLocale(),
             viewerKey: viewerKey
         )
+        let opens = PushOpenReporter(api: api, accessToken: accessToken, deviceIds: deviceIds)
         lock.locked {
             self.registrar = registrar
+            self.opens = opens
             self.onOpen = onOpen
             self.onError = onError
             self.presentationOptions = presentation
@@ -105,6 +113,29 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
             center.delegate = self
         }
         registerAtLaunch()
+        observeActive()
+        sendPendingOpens()
+    }
+
+    /// Opens tapped while nobody was signed in, or whose send failed, go out
+    /// whenever the app comes to the front with a viewer signed in.
+    private func observeActive() {
+        let observer = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil
+        ) { [weak self] _ in
+            self?.sendPendingOpens()
+        }
+        let previous = lock.locked { () -> NSObjectProtocol? in
+            let previous = activeObserver
+            activeObserver = observer
+            return previous
+        }
+        if let previous { NotificationCenter.default.removeObserver(previous) }
+    }
+
+    private func sendPendingOpens() {
+        guard let opens = lock.locked({ opens }) else { return }
+        Task { await opens.flush() }
     }
 
     /// Apple asks apps to register for remote notifications at every launch.
@@ -151,9 +182,19 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
         }
         guard granted else { throw EYZFlowPushError.permissionDenied }
 
+        sendPendingOpens()
         await MainActor.run { UIApplication.shared.registerForRemoteNotifications() }
         let token = try await fcmToken()
         return try await registrar.register(token: token, marketingOptIn: marketingOptIn)
+    }
+
+    /// Call it when a viewer signs in. It sends the opens of notifications
+    /// tapped while nobody was signed in (from the last 24 hours), so their
+    /// campaigns and journeys get revenue credit. Needs no `enable`. The
+    /// library also sends them at launch and when the app becomes active.
+    public func signedIn() async {
+        guard let opens = lock.locked({ opens }) else { return }
+        await opens.flush()
     }
 
     /// Sends the viewer's answer to "Get news and offers as notifications?".
@@ -213,14 +254,19 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
         lock.locked { presentationOptions }
     }
 
-    /// Handles a tap. Returns false, and does nothing, when the notification
-    /// is not an EYZFlow campaign.
+    /// Handles a tap: reports the open to the storefront, then calls
+    /// `onOpen` or opens the link. Returns false, and does nothing, when the
+    /// notification is not an EYZFlow campaign or journey.
     @discardableResult
     public func didReceive(_ response: UNNotificationResponse) -> Bool {
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
               let message = EYZFlowPushMessage(userInfo: response.notification.request.content.userInfo)
         else { return false }
-        let handler = lock.locked { onOpen }
+        let (handler, opens) = lock.locked { (onOpen, self.opens) }
+        // On its own: a slow or failed report never holds up the link.
+        if let opens {
+            Task { await opens.opened(message) }
+        }
         Task { @MainActor in
             if let handler, handler(message) { return }
             if let url = message.linkURL {
@@ -230,7 +276,7 @@ public final class EYZFlowPush: NSObject, @unchecked Sendable {
         return true
     }
 
-    /// Opens a campaign link: https in the browser (or the app that claims it
+    /// Opens a notification's link: https in the browser (or the app that claims it
     /// as a universal link), an app link through iOS.
     @MainActor
     public static func open(_ url: URL) {
@@ -291,7 +337,7 @@ extension EYZFlowPush: MessagingDelegate {
 }
 
 extension EYZFlowPush: UNUserNotificationCenterDelegate {
-    /// Campaigns show as `presentation` says. Other notifications go to the
+    /// Campaigns and journeys show as `presentation` says. Other notifications go to the
     /// app's earlier delegate when it handles them; without one they show
     /// as iOS would (not at all while the app is open).
     public func userNotificationCenter(
@@ -311,7 +357,7 @@ extension EYZFlowPush: UNUserNotificationCenterDelegate {
         completionHandler([])
     }
 
-    /// Taps on campaigns are handled here; any other response goes to the
+    /// Taps on campaigns and journeys are handled here; any other response goes to the
     /// app's earlier delegate when it has one.
     public func userNotificationCenter(
         _ center: UNUserNotificationCenter,

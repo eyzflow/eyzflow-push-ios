@@ -64,6 +64,17 @@ public struct EYZFlowPushAPI: Sendable {
         _ = try await send(request)
     }
 
+    /// `POST .../push-opens` (204): the viewer opened a notification, so its
+    /// campaign or journey gets revenue credit. Repeats only move the
+    /// last-opened time.
+    public func reportOpen(_ ref: PushOpenRef, accessToken: String, deviceId: String) async throws {
+        let request = makeRequest(
+            "POST", ["push-opens"], accessToken: accessToken, deviceId: deviceId,
+            body: ref.jsonObject
+        )
+        _ = try await send(request)
+    }
+
     // MARK: - Requests
 
     func url(_ segments: [String]) -> URL {

@@ -1,13 +1,20 @@
 import Foundation
 
-/// An EYZFlow campaign notification, read from its `userInfo`.
+/// An EYZFlow notification, from a campaign or a journey, read from its
+/// `userInfo`.
 ///
 /// The API sends `data` as `{ "campaign_id": "<uuid>", "link": "<url or empty>" }`
-/// and, with an image, `fcm_options.image`.
+/// for a campaign, and `{ "journey_id": "<uuid>", "journey_step_id": "<id>",
+/// "link": "<url or empty>" }` for a journey step, and, with an image,
+/// `fcm_options.image`.
 public struct EYZFlowPushMessage: Equatable, Sendable {
-    /// The campaign that sent it.
+    /// The campaign that sent it; empty for a journey notification.
     public let campaignId: String
-    /// The link as sent; empty when the campaign has none.
+    /// The journey that sent it; nil for a campaign notification.
+    public let journeyId: String?
+    /// The journey step that sent it; nil for a campaign notification.
+    public let journeyStepId: String?
+    /// The link as sent; empty when the notification has none.
     public let link: String
     /// `link` when the library may open it: an https URL or an app link
     /// (custom scheme). Nil for an empty, plain http or unsafe link.
@@ -18,7 +25,8 @@ public struct EYZFlowPushMessage: Equatable, Sendable {
     /// Firebase's own `gcm.` and `google.` keys.
     public let data: [String: String]
 
-    /// Nil when `userInfo` is not an EYZFlow campaign (no `campaign_id`).
+    /// Nil when `userInfo` is not an EYZFlow notification (neither a
+    /// `campaign_id` nor a `journey_id`).
     public init?(userInfo: [AnyHashable: Any]) {
         var data: [String: String] = [:]
         for (key, value) in userInfo {
@@ -26,12 +34,30 @@ public struct EYZFlowPushMessage: Equatable, Sendable {
             if key == "aps" || key == "fcm_options" || key.hasPrefix("gcm.") || key.hasPrefix("google.") { continue }
             if let text = value as? String { data[key] = text }
         }
-        guard let campaignId = data["campaign_id"], !campaignId.isEmpty else { return nil }
-        self.campaignId = campaignId
+        let campaignId = Self.nonEmpty(data["campaign_id"])
+        let journeyId = Self.nonEmpty(data["journey_id"])
+        guard campaignId != nil || journeyId != nil else { return nil }
+        self.campaignId = campaignId ?? ""
+        self.journeyId = campaignId == nil ? journeyId : nil
+        journeyStepId = campaignId == nil ? Self.nonEmpty(data["journey_step_id"]) : nil
         link = data["link"] ?? ""
         linkURL = Self.openableURL(link)
         imageURL = Self.imageURL(in: userInfo)
         self.data = data
+    }
+
+    /// What a tap reports to the storefront, so the campaign or journey gets
+    /// revenue credit: the campaign, or the journey and its step. Nil when
+    /// the journey step id is missing.
+    public var openRef: PushOpenRef? {
+        if !campaignId.isEmpty { return .campaign(campaignId) }
+        if let journeyId, let journeyStepId { return .journey(journeyId, stepId: journeyStepId) }
+        return nil
+    }
+
+    private static func nonEmpty(_ text: String?) -> String? {
+        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        return text
     }
 
     /// The image of a notification: `fcm_options.image`, else a top-level

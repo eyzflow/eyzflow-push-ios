@@ -57,3 +57,48 @@ final class PushMessageTests: XCTestCase {
         XCTAssertEqual(notificationImageFileExtension(mimeType: "application/octet-stream", url: url), "jpg")
     }
 }
+
+final class PushMessageJourneyTests: XCTestCase {
+    func testReadsAJourneyStep() throws {
+        let message = try XCTUnwrap(EYZFlowPushMessage(userInfo: [
+            "aps": [:],
+            "journey_id": "j-1",
+            "journey_step_id": "step-2",
+            "link": "https://www.example.test/title/abc",
+        ]))
+        XCTAssertEqual(message.campaignId, "")
+        XCTAssertEqual(message.journeyId, "j-1")
+        XCTAssertEqual(message.journeyStepId, "step-2")
+        XCTAssertEqual(message.linkURL?.absoluteString, "https://www.example.test/title/abc")
+        XCTAssertEqual(message.openRef, .journey("j-1", stepId: "step-2"))
+    }
+
+    func testCampaignOpenRef() throws {
+        let message = try XCTUnwrap(EYZFlowPushMessage(userInfo: ["campaign_id": "c-1"]))
+        XCTAssertNil(message.journeyId)
+        XCTAssertNil(message.journeyStepId)
+        XCTAssertEqual(message.openRef, .campaign("c-1"))
+    }
+
+    func testJourneyWithoutStepHasNoOpenRef() throws {
+        let message = try XCTUnwrap(EYZFlowPushMessage(userInfo: ["journey_id": "j-1"]))
+        XCTAssertNil(message.openRef)
+        XCTAssertNil(EYZFlowPushMessage(userInfo: ["journey_step_id": "s-1"]))
+        XCTAssertNil(EYZFlowPushMessage(userInfo: ["journey_id": " ", "journey_step_id": "s-1"]))
+    }
+
+    func testOpenRefBodies() throws {
+        func body(_ ref: PushOpenRef) throws -> String {
+            String(decoding: try JSONSerialization.data(withJSONObject: ref.jsonObject, options: [.sortedKeys]), as: UTF8.self)
+        }
+        XCTAssertEqual(try body(.campaign("c-1")), #"{"campaign_id":"c-1"}"#)
+        XCTAssertEqual(try body(.journey("j-1", stepId: "s-1")), #"{"journey_id":"j-1","journey_step_id":"s-1"}"#)
+    }
+
+    func testOpenRefCodableRoundTrip() throws {
+        for ref in [PushOpenRef.campaign("c-1"), .journey("j-1", stepId: "s-1")] {
+            let data = try JSONEncoder().encode(ref)
+            XCTAssertEqual(try JSONDecoder().decode(PushOpenRef.self, from: data), ref)
+        }
+    }
+}

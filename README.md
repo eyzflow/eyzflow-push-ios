@@ -2,15 +2,17 @@
 
 Push notifications from an EYZFlow storefront for iOS apps, as a Swift package.
 
-It does the device side of EYZFlow storefront campaigns:
+It does the device side of EYZFlow storefront campaigns and journeys:
 
 - asks for the notification permission, gets the FCM token and registers it
   for the signed-in viewer (`PUT /v1/content/storefront/{id}/push-token`),
 - registers again when the FCM token rotates,
 - sends the viewer's marketing consent as its own question,
 - removes the token when the viewer turns notifications off or signs out,
-- shows campaign notifications while the app is open, and opens the
-  campaign's link on a tap (or hands it to your app),
+- shows campaign and journey notifications while the app is open, and
+  opens the notification's link on a tap (or hands it to your app),
+- reports every tap to the storefront, so campaigns and journeys get
+  revenue credit (see "Opens and revenue"),
 - with the Notification Service Extension target, shows the campaign image.
 
 Only signed-in viewers: the library never sends anything without a viewer
@@ -28,7 +30,7 @@ access token.
 Swift Package Manager:
 
 ```swift
-.package(url: "https://github.com/eyzflow/eyzflow-push-ios", from: "0.1.0"),
+.package(url: "https://github.com/eyzflow/eyzflow-push-ios", from: "0.2.0"),
 // in your app target:
 .product(name: "EYZFlowPush", package: "eyzflow-push-ios"),
 // in your Notification Service Extension target, for campaign images:
@@ -81,7 +83,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             viewerKey: { Session.shared.userId },                     // your own user id
             onOpen: { message in
                 // Return true when your app handled the tap.
-                Router.shared.open(campaign: message.campaignId, link: message.linkURL)
+                Router.shared.open(link: message.linkURL)
             },
             onError: { error in
                 // Token rotation failed on its own, such as a 401.
@@ -174,11 +176,14 @@ sends it again only for the viewer who turned notifications on:
 
 ## Tap handling
 
-A tap on a campaign calls `onOpen` with an `EYZFlowPushMessage`:
+A tap on a campaign or journey notification calls `onOpen` with an
+`EYZFlowPushMessage`:
 
 | Property | |
 |---|---|
-| `campaignId` | The campaign that sent it. |
+| `campaignId` | The campaign that sent it; empty for a journey notification. |
+| `journeyId` | The journey that sent it; nil for a campaign notification. |
+| `journeyStepId` | The journey step that sent it; nil for a campaign notification. |
 | `link` | The link as sent, empty when there is none. |
 | `linkURL` | `link` when it is safe to open: https or an app link. |
 | `imageURL` | The campaign image, when there is one. |
@@ -188,14 +193,40 @@ Return true from `onOpen` when you handled it. Return false, or pass no
 handler, and the library opens `linkURL`: https links in the browser (or the
 app that claims them as universal links), app links through iOS.
 
-Campaign notifications show while the app is open (`presentation`, banner,
-list, sound and badge by default).
+Campaign and journey notifications show while the app is open
+(`presentation`, banner, list, sound and badge by default).
+
+## Opens and revenue
+
+Opens are reported automatically. When the viewer taps a campaign or journey
+notification, the library tells the storefront
+(`POST /v1/content/storefront/{id}/push-opens`, with the viewer's access
+token and `x-device-id`), and what the viewer buys afterwards counts as
+revenue of that campaign or journey in the dashboard. Your app does nothing
+for it, and `onOpen` returning true does not stop it.
+
+- **Signed in**: the open is sent at once, beside the link, never in its way.
+- **Signed out**: the open waits on the device, across launches, and is sent
+  once a viewer is signed in. Call `signedIn()` after your sign-in; the
+  library also sends waiting opens at launch, when the app becomes active
+  and on `enable()`. An open that waited 24 hours is dropped.
+- **Failures** never reach the app and never block the tap: a failed send
+  is tried once more later, then dropped. Repeats are harmless; the
+  storefront only moves the last-opened time.
+
+```swift
+// After the viewer signs in:
+await EYZFlowPush.shared.signedIn()
+```
+
+A journey notification without its step id, or a notification that is not
+from EYZFlow, sends nothing.
 
 ### Your own notification delegate
 
 By default the library becomes the `UNUserNotificationCenter` delegate. A
 delegate your app set before `configure` still gets every notification that
-is not an EYZFlow campaign. If your app sets its delegate after `configure`,
+is not an EYZFlow campaign or journey. If your app sets its delegate after `configure`,
 pass `handlesNotificationCenter: false` and forward:
 
 ```swift
@@ -211,7 +242,7 @@ func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent noti
 func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                             withCompletionHandler completionHandler: @escaping () -> Void) {
     if !EYZFlowPush.shared.didReceive(response) {
-        // not an EYZFlow campaign: your own handling
+        // not an EYZFlow campaign or journey: your own handling
     }
     completionHandler()
 }
@@ -243,6 +274,7 @@ extension target uses no Firebase.
 | `setConsent(_:) async throws -> ViewerPushState` | The marketing answer. |
 | `state() async throws -> ViewerPushState` | The viewer's state on this device. |
 | `disable() async throws` | Removes this device's token for the viewer. |
+| `signedIn() async` | Sends the opens of notifications tapped while signed out. |
 | `signedOut() async` | Stops registering, without a request. |
 | `pushConfig() async throws -> PushConfig` | The storefront's push setup, no sign-in. |
 | `authorizationStatus() async -> UNAuthorizationStatus` | The permission, without asking. |
@@ -251,8 +283,8 @@ extension target uses no Firebase.
 | `willPresent(_:)`, `didReceive(_:)` | For apps with their own delegate. |
 
 `EYZFlowPushCore` (re-exported) has the plain parts, usable without Firebase:
-`EYZFlowPushAPI` (the five endpoints), `PushRegistrar`,
-`EYZFlowPushMessage`, `EYZFlowPushError`, `ViewerPushState`, `PushConfig`,
+`EYZFlowPushAPI` (the six endpoints), `PushRegistrar`, `PushOpenReporter`,
+`EYZFlowPushMessage`, `PushOpenRef`, `EYZFlowPushError`, `ViewerPushState`, `PushConfig`,
 and the device id stores `UserDefaultsPushDeviceIDStore` and
 `MemoryPushDeviceIDStore`.
 
