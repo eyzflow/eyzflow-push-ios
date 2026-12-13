@@ -9,7 +9,7 @@ public typealias AccessTokenProvider = @Sendable () async -> String?
 public typealias ViewerKeyProvider = @Sendable () async -> String?
 
 /// Remembers whether this device registered for push on a storefront, and
-/// for which viewer, so a rotated FCM token is sent again after a restart,
+/// for which viewer, so a rotated push token is sent again after a restart,
 /// and only for that viewer.
 public protocol PushRegistrationFlagStore: Sendable {
     func isRegistered() async -> Bool
@@ -65,8 +65,9 @@ public final class UserDefaultsPushRegistrationFlagStore: PushRegistrationFlagSt
     }
 }
 
-/// The push state of this device for the signed-in viewer: registers the FCM
-/// token, sends it again when it rotates, and sends the viewer's consent.
+/// The push state of this device for the signed-in viewer: registers the push
+/// token (an FCM token, or the raw APNs device token in direct APNs mode),
+/// sends it again when it changes, and sends the viewer's consent.
 ///
 /// It never sends a request without an access token, and never retries a 401.
 public actor PushRegistrar {
@@ -77,6 +78,8 @@ public actor PushRegistrar {
     private let locale: String?
     private let platform: String
     private let viewerKey: ViewerKeyProvider?
+    /// What `register` and `tokenDidChange` send: FCM tokens or APNs tokens.
+    public nonisolated let tokenKind: PushTokenKind
 
     /// The last token the API accepted from this process.
     public private(set) var registeredToken: String?
@@ -90,7 +93,8 @@ public actor PushRegistrar {
         flag: PushRegistrationFlagStore? = nil,
         locale: String? = defaultPushLocale(),
         platform: String = "ios",
-        viewerKey: ViewerKeyProvider? = nil
+        viewerKey: ViewerKeyProvider? = nil,
+        tokenKind: PushTokenKind = .fcm
     ) {
         self.api = api
         self.accessToken = accessToken
@@ -99,6 +103,7 @@ public actor PushRegistrar {
         self.locale = locale
         self.platform = platform
         self.viewerKey = viewerKey
+        self.tokenKind = tokenKind
     }
 
     /// The device id sent as `x-device-id`.
@@ -124,7 +129,7 @@ public actor PushRegistrar {
         currentToken = token
         let (bearer, device) = try await credentials()
         let state = try await api.register(
-            .fcm(token: token, locale: locale, platform: platform, marketingOptIn: marketingOptIn),
+            registration(token: token, marketingOptIn: marketingOptIn),
             accessToken: bearer,
             deviceId: device
         )
@@ -147,7 +152,8 @@ public actor PushRegistrar {
     ///   signed-in viewer has a token on this device. When they have none it
     ///   forgets the registration and throws `noPushToken`: the app should
     ///   call `enable` again if this viewer wants notifications (their token
-    ///   may also have been removed on the server after FCM dropped it).
+    ///   may also have been removed on the server after the push service
+    ///   dropped it).
     @discardableResult
     public func tokenDidChange(_ token: String) async throws -> ViewerPushState? {
         currentToken = token
@@ -162,6 +168,16 @@ public actor PushRegistrar {
             return try await register(token: token, marketingOptIn: nil)
         } catch EYZFlowPushError.notSignedIn {
             return nil
+        }
+    }
+
+    /// The body `register` sends for `token`, by `tokenKind`.
+    public func registration(token: String, marketingOptIn: Bool?) -> PushTokenRegistration {
+        switch tokenKind {
+        case .fcm:
+            .fcm(token: token, locale: locale, platform: platform, marketingOptIn: marketingOptIn)
+        case .apns(let environment):
+            .apns(token: token, environment: environment, locale: locale, platform: platform, marketingOptIn: marketingOptIn)
         }
     }
 
@@ -193,7 +209,8 @@ public actor PushRegistrar {
     /// sign-out where `unregister` could not run (the access token was
     /// already gone). The next viewer is not registered until they enable
     /// notifications themselves (or `state()` finds a token of theirs on this
-    /// device). The old viewer's token stays on the server until FCM drops it.
+    /// device). The old viewer's token stays on the server until the push
+    /// service drops it.
     public func signedOut() async {
         await flag.setRegistered(false)
         await flag.setViewerKey(nil)

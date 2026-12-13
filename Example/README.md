@@ -16,10 +16,22 @@ xcodebuild -project Example/EYZFlowPushExample.xcodeproj \
   build CODE_SIGNING_ALLOWED=NO
 ```
 
-The app builds and starts without any Firebase file; push then stays off
-and the app says so.
+The app builds and starts without any Firebase file. It then uses direct
+APNs mode (`transport: .apns()`), which needs no Firebase, and shows the
+mode and environment under Status.
 
 ## Turn push on
+
+Direct APNs (no Firebase file):
+
+1. Add your APNs key to the storefront in the dashboard's Push settings,
+   "Apple (APNs)", with the bundle id `com.eyzflow.push.example` (or yours)
+   and the Sandbox environment for builds Xcode runs.
+2. Set your storefront id in `ExampleConfig` (`ExampleApp.swift`), pick
+   your team, run on a device, paste a viewer access token and tap "Turn on
+   notifications".
+
+Firebase:
 
 1. Put your storefront's `GoogleService-Info.plist` in
    `Example/EYZFlowPushExample/`. It is git-ignored, never commit it; a

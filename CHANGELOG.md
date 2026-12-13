@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.3.0 (2026-12-13)
+
+- Direct APNs mode, without Firebase: `configure(..., transport: .apns())`
+  registers the raw APNs device token (lower-case hex) with
+  `provider: "apns"` and its `apns_environment`, and never starts Firebase.
+  The app forwards `didRegisterForRemoteNotificationsWithDeviceToken` to
+  `setAPNSToken(_:)` and the failure to the new `failedToRegister(_:)`. The
+  environment is read from the build (`ApnsEnvironment.current()`: the
+  provisioning profile's `aps-environment`, else sandbox for the simulator
+  and debug builds, else production), or set with
+  `.apns(environment:)`. The token is registered again when it changes,
+  for the viewer who turned notifications on. Firebase mode is unchanged
+  and stays the default.
+- Taps on notifications sent straight through Apple read the same
+  (`campaign_id`, `journey_id`, `journey_step_id`, `link` at the top level,
+  the image as `image`), so tap handling, opens and revenue, and the
+  Notification Service Extension work in both modes.
+- `PushConfig.apnsEnabled` (`apns_enabled`), false from an older API.
+- `EYZFlowPushCore`: `ApnsEnvironment`, `apnsTokenHex(_:)`,
+  `PushTokenKind`, `ApnsTokenWaiter`, `PushTokenRegistration.apns(...)` with
+  `apnsEnvironment`, a public `PushTokenRegistration` init, and
+  `PushRegistrar(tokenKind:)` (default `.fcm`).
+- Source changes: `EYZFlowPushError` has a new case,
+  `apnsTokenUnavailable`, and `PushTokenRegistration.Provider` a new case,
+  `apns`; an exhaustive `switch` over either needs them.
+- Needs the EYZFlow API with direct APNs (EYF-1032). Until it is live, an
+  APNs registration is refused with a 400.
+
 ## 0.2.0 (2026-12-13)
 
 - Opens and revenue: a tap on a campaign or journey notification is

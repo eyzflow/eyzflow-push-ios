@@ -4,7 +4,7 @@ import Foundation
 /// call takes the viewer's access token and the device id it should send.
 ///
 /// Prefer `PushRegistrar`, which reads the token and device id for you and
-/// keeps registering when the FCM token rotates.
+/// keeps registering when the push token changes.
 public struct EYZFlowPushAPI: Sendable {
     public static let defaultBaseURL = URL(string: "https://api.eyzflow.com")!
 

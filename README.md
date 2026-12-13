@@ -6,7 +6,9 @@ It does the device side of EYZFlow storefront campaigns and journeys:
 
 - asks for the notification permission, gets the FCM token and registers it
   for the signed-in viewer (`PUT /v1/content/storefront/{id}/push-token`),
-- registers again when the FCM token rotates,
+  or, without Firebase, the raw APNs device token (see "Without Firebase
+  (direct APNs)"),
+- registers again when the token changes,
 - sends the viewer's marketing consent as its own question,
 - removes the token when the viewer turns notifications off or signs out,
 - shows campaign and journey notifications while the app is open, and
@@ -22,7 +24,7 @@ access token.
 
 - iOS 15 or later, Xcode 15 or later (Swift 5.9).
 - Firebase Cloud Messaging (`firebase-ios-sdk` 11 or 12), added for you as a
-  package dependency.
+  package dependency. Direct APNs mode does not use it (it is still linked).
 - A storefront with push set up in the EYZFlow dashboard (see below).
 
 ## Install
@@ -30,7 +32,7 @@ access token.
 Swift Package Manager:
 
 ```swift
-.package(url: "https://github.com/eyzflow/eyzflow-push-ios", from: "0.2.0"),
+.package(url: "https://github.com/eyzflow/eyzflow-push-ios", from: "0.3.0"),
 // in your app target:
 .product(name: "EYZFlowPush", package: "eyzflow-push-ios"),
 // in your Notification Service Extension target, for campaign images:
@@ -128,6 +130,99 @@ func application(_ application: UIApplication, didRegisterForRemoteNotifications
 }
 ```
 
+## Without Firebase (direct APNs)
+
+A storefront can send to iOS straight through Apple, with its own APNs key,
+and the app then needs no Firebase project. Pass `transport: .apns()`:
+
+```swift
+EYZFlowPush.shared.configure(
+    storefrontId: "your-storefront-id",
+    accessToken: { await Session.shared.validAccessToken() },
+    viewerKey: { Session.shared.userId },
+    transport: .apns()
+)
+```
+
+and forward the device token, and a failure, from your app delegate. The
+library never swizzles your app delegate in this mode, so without these two
+calls `enable()` waits and then throws `apnsTokenUnavailable`:
+
+```swift
+func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+    EYZFlowPush.shared.setAPNSToken(deviceToken)
+}
+
+func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+    EYZFlowPush.shared.failedToRegister(error)
+}
+```
+
+A SwiftUI app gets these through its `UIApplicationDelegateAdaptor`:
+
+```swift
+@main
+struct MyApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    var body: some Scene { WindowGroup { ContentView() } }
+}
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        EYZFlowPush.shared.configure(storefrontId: "your-storefront-id",
+                                     accessToken: { await Session.shared.validAccessToken() },
+                                     transport: .apns())
+        return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        EYZFlowPush.shared.setAPNSToken(deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        EYZFlowPush.shared.failedToRegister(error)
+    }
+}
+```
+
+What changes, and what does not:
+
+- **The token.** `enable()` registers for remote notifications itself, waits
+  for the device token you forward, and registers it as lower-case hex with
+  `provider: "apns"`. Apple gives the token again at every launch; the
+  library registers it again when it changed, for the viewer who turned
+  notifications on, exactly as with FCM tokens.
+- **The environment.** A device token belongs to Apple's sandbox or its
+  production service, and the storefront must send to the right one. The
+  library sends it as `apns_environment`, read from the build
+  (`ApnsEnvironment.current()`): the `aps-environment` of the app's
+  provisioning profile (`development` is sandbox), else sandbox for the
+  simulator and debug builds, else production (App Store and TestFlight).
+  To set it yourself: `transport: .apns(environment: .production)`.
+- **Never started:** `configure` does not call `FirebaseApp.configure()`, and
+  no `GoogleService-Info.plist` is needed. The Firebase SDK is still a
+  dependency of the `EYZFlowPush` product and linked into the app, unused.
+- **The same:** consent, sign-out, `state()`, tap handling, opens and revenue
+  (the payload carries the same `campaign_id`, `journey_id`,
+  `journey_step_id` and `link`), and the Notification Service Extension
+  (the image is a top-level `image`, with `mutable-content` set).
+
+Storefront setup for direct APNs, once per storefront:
+
+1. In the Apple Developer account, create an APNs authentication key (Keys >
+   +, Apple Push Notifications service) and download the `.p8` file.
+2. In the EYZFlow dashboard, open the storefront's Push settings, "Apple
+   (APNs)", and add the key with its Key ID, your Team ID, the app's bundle
+   ID and the environment. "Send a test" sends to a device token you paste;
+   once Apple accepts one, the row says "Confirmed by Apple". The
+   storefront's `push-config` then answers `apns_enabled: true`.
+3. In Xcode, add the **Push Notifications** capability to the app.
+
+A device that moves from Firebase mode to direct APNs keeps its FCM token
+on the storefront beside the new APNs token; the storefront sends each
+device one notification, not two.
+
 ## Consent
 
 The system permission lets the app show notifications. Campaigns are
@@ -161,9 +256,10 @@ await Session.shared.signOut()
 
 If the access token is already gone, call `signedOut()` instead. It sends
 nothing, but stops the library from registering this device for the next
-viewer. The old viewer's token then stays on the server until FCM drops it.
+viewer. The old viewer's token then stays on the server until the push
+service drops it.
 
-When the FCM token changes (at launch, or when it rotates) the library
+When the push token changes (at launch, or when it rotates) the library
 sends it again only for the viewer who turned notifications on:
 
 - With `viewerKey` (recommended), it compares the signed-in viewer's key
@@ -269,8 +365,8 @@ extension target uses no Firebase.
 
 | Member | |
 |---|---|
-| `configure(storefrontId:accessToken:viewerKey:apiBaseURL:deviceId:locale:handlesNotificationCenter:presentation:onOpen:onError:)` | Sets up the library. `apiBaseURL` defaults to `https://api.eyzflow.com`. |
-| `enable(marketingOptIn:) async throws -> ViewerPushState` | Permission, FCM token, registration. |
+| `configure(storefrontId:accessToken:viewerKey:apiBaseURL:deviceId:locale:transport:handlesNotificationCenter:presentation:onOpen:onError:)` | Sets up the library. `apiBaseURL` defaults to `https://api.eyzflow.com`; `transport` to `.firebase` (`.apns()` for direct APNs). |
+| `enable(marketingOptIn:) async throws -> ViewerPushState` | Permission, push token, registration. |
 | `setConsent(_:) async throws -> ViewerPushState` | The marketing answer. |
 | `state() async throws -> ViewerPushState` | The viewer's state on this device. |
 | `disable() async throws` | Removes this device's token for the viewer. |
@@ -279,12 +375,14 @@ extension target uses no Firebase.
 | `pushConfig() async throws -> PushConfig` | The storefront's push setup, no sign-in. |
 | `authorizationStatus() async -> UNAuthorizationStatus` | The permission, without asking. |
 | `deviceId() async throws -> String` | The id sent as `x-device-id`. |
-| `setAPNSToken(_:)` | For apps with swizzling off. |
+| `setAPNSToken(_:)` | The device token: always in direct APNs mode, for apps with swizzling off in Firebase mode. |
+| `failedToRegister(_:)` | The registration error, in direct APNs mode. |
 | `willPresent(_:)`, `didReceive(_:)` | For apps with their own delegate. |
 
 `EYZFlowPushCore` (re-exported) has the plain parts, usable without Firebase:
 `EYZFlowPushAPI` (the six endpoints), `PushRegistrar`, `PushOpenReporter`,
 `EYZFlowPushMessage`, `PushOpenRef`, `EYZFlowPushError`, `ViewerPushState`, `PushConfig`,
+`ApnsEnvironment`, `apnsTokenHex(_:)`,
 and the device id stores `UserDefaultsPushDeviceIDStore` and
 `MemoryPushDeviceIDStore`.
 
@@ -298,14 +396,27 @@ created on first use. Pass `deviceId:` to `configure` to use your own.
 
 `EYZFlowPushError`: `notConfigured`, `notSignedIn` (nothing was sent),
 `unauthorized` (401, not retried: get a fresh token and call again),
-`noPushToken`, `permissionDenied`, `fcmTokenUnavailable`, `server(status:code:message:)`
+`noPushToken`, `permissionDenied`, `fcmTokenUnavailable`, `apnsTokenUnavailable`
+(direct APNs mode), `server(status:code:message:)`
 with the API's code (`push_not_configured`, `token_required`, ...),
 `invalidResponse`, `network`. Messages never include tokens.
 
 ## Troubleshooting
 
 - **`server(400, push_not_configured)`**: the storefront has no Firebase
-  service account in the dashboard's Push settings.
+  service account in the dashboard's Push settings, or in direct APNs mode
+  no APNs key ("Apple (APNs)"). Check `pushConfig()`: `fcmEnabled` or
+  `apnsEnabled` must be true for the mode you use. An EYZFlow API from
+  before direct APNs answers this, or a 400 for `provider`, to every APNs
+  token.
+- **`apnsTokenUnavailable`**: the app does not forward
+  `didRegisterForRemoteNotificationsWithDeviceToken` to `setAPNSToken(_:)`,
+  or lacks the Push Notifications capability (the reason then names the
+  missing `aps-environment` entitlement).
+- **Direct APNs: Send a test works, campaigns do not reach a device**: the
+  device registered with the other environment. A development-signed build
+  gets sandbox tokens; pass `transport: .apns(environment:)` if the
+  library reads it wrong for your build.
 - **`fcmTokenUnavailable("no APNs token ...")`**: the app lacks the Push
   Notifications capability, the provisioning profile has no push
   entitlement, or the simulator cannot receive push (Xcode 14 and later on

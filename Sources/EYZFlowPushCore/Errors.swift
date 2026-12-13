@@ -16,6 +16,9 @@ public enum EYZFlowPushError: Error, Equatable, Sendable, CustomStringConvertibl
     case permissionDenied
     /// No FCM token: APNs or Firebase did not give one in time.
     case fcmTokenUnavailable(String)
+    /// No APNs device token (direct APNs mode): Apple did not give one in
+    /// time, or registering failed.
+    case apnsTokenUnavailable(String)
     /// The API refused the request. `code` is the API's error code, such as
     /// `push_not_configured`, `token_required`, `invalid_endpoint`,
     /// `unknown_push_service` or `invalid_subscription_keys`.
@@ -42,6 +45,7 @@ public enum EYZFlowPushError: Error, Equatable, Sendable, CustomStringConvertibl
         case .noPushToken: "This device has no push token. Enable notifications first."
         case .permissionDenied: "Notifications are not allowed for this app."
         case .fcmTokenUnavailable(let reason): "No FCM token: \(reason)"
+        case .apnsTokenUnavailable(let reason): "No APNs device token: \(reason)"
         case .server(let status, let code, let message):
             "The EYZFlow API answered \(status)" + (code.map { " \($0)" } ?? "") + (message.map { ": \($0)" } ?? "")
         case .invalidResponse(let reason): "Unexpected answer from the EYZFlow API: \(reason)"
